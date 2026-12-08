@@ -11,8 +11,8 @@
   ],
   "timezone": "Europe/Berlin",
   "schedule": [
-    "after 10pm on sunday",
-    "before 5am on monday"
+    "after 10pm",
+    "before 5am"
   ],
   "automerge": false,
   "automergeType": "pr",
