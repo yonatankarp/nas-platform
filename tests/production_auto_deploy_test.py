@@ -111,6 +111,7 @@ class PollerTestCase(unittest.TestCase):
             "log_retention_days": 30,
             "verify_tags": "platform_verify_beszel,platform_verify_dozzle",
             "hourly_only_verify_tags": "platform_verify_mdraid",
+            "shared_memory_repair_image": "docker.io/library/python:3.14-alpine@sha256:" + "5" * 64,
             "git_path": "/usr/local/bin/git",
             "curl_path": "/usr/bin/curl",
             "tool_path": "/usr/local/bin:/usr/bin:/bin",
@@ -141,9 +142,10 @@ class ConfigTest(PollerTestCase):
         self.assertTrue(config.state_root.is_absolute())
 
     def test_load_config_requires_every_field(self):
-        # hourly_only_verify_tags, the two ping URLs and the two Pushover configs
-        # are optional, and have their own tests below.
-        optional = {"hourly_only_verify_tags", "healthchecks_poller_ping_url",
+        # hourly_only_verify_tags, the two ping URLs, the two Pushover configs and
+        # the shared-memory repair image are optional, and have their own tests.
+        optional = {"hourly_only_verify_tags", "shared_memory_repair_image",
+                    "healthchecks_poller_ping_url",
                     "healthchecks_verify_ping_url", "pushover_alerts_curl_config",
                     "pushover_deployments_curl_config"}
         for field in [f.name for f in production_auto_deploy.fields(
@@ -3557,6 +3559,84 @@ class PollTransientFailureTest(PollHarness, PollerTestCase):
         )
 
 
+class SharedMemoryTest(PollerTestCase):
+    """The pre-Ansible /dev/shm repair an ADM reboot makes necessary (2026-12)."""
+
+    IMAGE = "docker.io/library/python:3.14-alpine@sha256:" + "5" * 64
+
+    def setUp(self):
+        super().setUp()
+        interpreter = self.root / ".local/share/nas-platform/controller/.venv/bin/python"
+        interpreter.parent.mkdir(parents=True)
+        interpreter.touch()
+        self.shm = self.root / "run/shm"
+        self.shm.mkdir(parents=True)
+
+    def repair(self, probes, target=None, image=IMAGE, docker="/usr/bin/docker"):
+        """Run shared_memory_failure with each probe answering in turn; return it and the calls."""
+
+        payload = self.config_payload(shared_memory_repair_image=image)
+        if image is None:
+            del payload["shared_memory_repair_image"]
+        self.config_path.write_text(json.dumps(payload), encoding="utf-8")
+        config = production_auto_deploy.load_config(self.config_path)
+        answers = iter(probes)
+        calls = []
+
+        def run(arguments, **kwargs):
+            calls.append([str(a) for a in arguments])
+            code = 0 if "docker" in calls[-1][0] else (0 if next(answers) else 1)
+            return subprocess.CompletedProcess(arguments, code, b"", b"")
+
+        with mock.patch.object(production_auto_deploy.subprocess, "run", side_effect=run), \
+                mock.patch.object(production_auto_deploy.os.path, "realpath",
+                                  return_value=str(target or self.shm)), \
+                mock.patch.object(production_auto_deploy.shutil, "which", return_value=docker):
+            return production_auto_deploy.shared_memory_failure(config), calls
+
+    def test_usable_shared_memory_runs_nothing_more(self):
+        failure, calls = self.repair([True])
+        self.assertIsNone(failure)
+        self.assertEqual(len(calls), 1, "a passing probe must not start a container")
+
+    def test_a_failing_probe_is_repaired_through_one_container(self):
+        failure, calls = self.repair([False, True])
+        self.assertIsNone(failure)
+        self.assertEqual(calls[1], [
+            "/usr/bin/docker", "run", "--rm", "--network", "none",
+            "--volume", f"{self.shm}:/shm", self.IMAGE, "chmod", "1777", "/shm",
+        ])
+        self.assertEqual(len(calls), 3, "the repair must be proven by a second probe")
+
+    def test_an_unrepaired_failure_names_the_operator_command(self):
+        failure, _calls = self.repair([False, False])
+        self.assertIn(f"sudo chmod 1777 {self.shm}", failure)
+
+    def test_never_loosens_a_directory_not_named_shm(self):
+        run = self.shm.parent
+        failure, calls = self.repair([False], target=run)
+        self.assertIn(f"sudo chmod 1777 {run}", failure)
+        self.assertFalse(any("docker" in call[0] for call in calls), "/run must never be mounted")
+
+    def test_an_older_configuration_without_an_image_only_reports(self):
+        """#327: the poller that runs may read the previous installer's file."""
+
+        failure, calls = self.repair([False], image=None)
+        self.assertIsNotNone(failure)
+        self.assertEqual(len(calls), 1, "no image configured: report, start no container")
+
+    def test_an_unrepaired_failure_is_transient_for_deploy(self):
+        """The revision is innocent: transient, so the attempt is forgotten and retried."""
+
+        config = self.loaded_config()
+        with mock.patch.object(production_auto_deploy, "shared_memory_failure",
+                               return_value="cannot use /run/shm"), \
+                mock.patch.object(production_auto_deploy, "_run") as run:
+            with self.assertRaises(production_auto_deploy.TransientDeploymentError):
+                production_auto_deploy.deploy(config, MAIN_SHA, None)
+        run.assert_not_called()
+
+
 class ConvergeTest(PollerTestCase):
     """--converge: the operator's command under the poller's lock and tooling (#326, #902)."""
 
@@ -3579,6 +3659,7 @@ class ConvergeTest(PollerTestCase):
         "        'owner': os.environ.get('PLATFORM_DEPLOYMENT_LOCK_OWNER'),\n"
         "        'summary': os.environ.get('PLATFORM_DEPLOYMENT_SUMMARY_PATH'),\n"
         "        'collections': os.environ.get('ANSIBLE_COLLECTIONS_PATH'),\n"
+        "        'path': os.environ.get('PATH'),\n"
         "        'held': held,\n"
         "        'cwd': os.getcwd(),\n"
         "        'lock_record': open(lock).read(),\n"
@@ -3714,6 +3795,16 @@ class ConvergeTest(PollerTestCase):
             json.loads(record.read_text(encoding="utf-8"))["collections"], chosen,
             "an operator's exported ANSIBLE_COLLECTIONS_PATH must not be overridden",
         )
+
+    def test_converge_puts_the_virtualenv_first_on_path(self):
+        """A login PATH reaches a python3 without requests; the venv's must win discovery."""
+
+        record = self.fake_playbook()
+        production_auto_deploy.main(["--config", str(self.config_path), "--converge", "site.yml"])
+        path = json.loads(record.read_text(encoding="utf-8"))["path"].split(os.pathsep)
+        self.assertEqual(path[0], str(self.checkout / ".venv/bin"),
+                         "converge must put the controller virtualenv first on PATH")
+        self.assertIn(str(self.root / "bin"), path, "the operator's own PATH must follow it")
 
     def test_converge_reports_the_playbook_exit_code(self):
         self.fake_playbook(exit_code=2)

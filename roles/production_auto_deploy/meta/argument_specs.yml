@@ -102,3 +102,6 @@ argument_specs:
       production_auto_deploy_hourly_only_verify_tags:
         description: Verification tags only the hourly --verify run selects, each in its own verify.yml invocation.
         type: str
+      production_auto_deploy_shared_memory_repair_image:
+        description: Pinned image the poller runs to set /dev/shm's target back to 1777 when Python multiprocessing cannot use it.
+        type: str

@@ -898,8 +898,11 @@ ansible-galaxy collection install -r requirements.yml
 On this ASUSTOR, Python multiprocessing requires the real shared-memory
 directory to be mode `1777`. The `/dev/shm` symlink can itself report `777`
 while its `/run/shm` target is only `755`, causing Ansible to fail before it
-runs a task. Diagnose the target and repair the current boot only if the
-semaphore probe fails:
+runs a task. ADM resets it on every boot. Once the deployment poller is
+installed, it repairs it before each deploy, each hourly verify and each
+`--converge`, through a container, and an alert names the command below if
+that repair fails. Before the poller exists, diagnose the target and repair the
+current boot only if the semaphore probe fails:
 
 ```sh
 ls -ldL /dev/shm
@@ -910,9 +913,8 @@ python3 -c 'from multiprocessing import Semaphore; Semaphore(1); print("multipro
 sudo chmod 1777 /run/shm
 ```
 
-Confirm the permission again after every NAS reboot until an ADM-supported boot
-configuration is known to preserve it. Do not weaken permissions on a broader
-directory such as `/run`.
+Do not weaken permissions on a broader directory such as `/run`; the poller's
+repair refuses any target not named `shm`.
 
 Docker access is independent of NAS administrator membership. The Unix socket
 must use the Docker group, and the controller user must belong to that group:

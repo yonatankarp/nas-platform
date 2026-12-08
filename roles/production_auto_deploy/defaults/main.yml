@@ -32,6 +32,11 @@ production_auto_deploy_verify_tags: >-
 # Checks only the hourly --verify run selects; they must never fail a deployment,
 # because a failed verify quarantines the revision for good (#609, #907).
 production_auto_deploy_hourly_only_verify_tags: platform_verify_mdraid,platform_verify_immich_originals
+# The poller repairs /dev/shm with this image after an ADM reboot. The alert relay's
+# pin: already on the host, kept current by Renovate, and it has chmod.
+production_auto_deploy_shared_memory_repair_image: >-
+  {{ (lookup('ansible.builtin.file', role_path ~ '/../../services/dozzle/compose.yml')
+      | from_yaml).services['alert-relay'].image }}
 
 # Derived from the effective account's home so no single override can retarget it.
 production_auto_deploy_home: "{{ ansible_facts.user_dir }}"
