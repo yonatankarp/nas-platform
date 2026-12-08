@@ -26,7 +26,7 @@ services:
   broker:
     <<: *service-defaults
     container_name: paperless_redis
-    image: docker.io/valkey/valkey:9.1.2-alpine@sha256:48332870af354a799964c0012ae1194a0bf2bf894eb508f945810596dc2d8d11
+    image: docker.io/valkey/valkey:9.2.1-alpine@sha256:89a978dab433c98ba6dfcd06cb94a8adb57ccc465306d35e4e03bd3ce5083b66
     cpus: 0.5
     labels:
       dev.dozzle.group: paperless
@@ -48,7 +48,7 @@ services:
   db:
     <<: *service-defaults
     container_name: paperless_postgres
-    image: docker.io/library/postgres:18.6-alpine@sha256:10a5c69a83035ab5239f5620d708520e8b28f5aa1f2b20143e6024532edadfb5
+    image: docker.io/library/postgres:18.7-alpine@sha256:4239b4eefbca93fc6c8acc998198c6fdccfdf74d1c05f4aebf882998bdc01411
     cpus: 2.0
     labels:
       dev.dozzle.group: paperless
@@ -142,7 +142,7 @@ services:
   gotenberg:
     <<: *service-defaults
     container_name: paperless_gotenberg
-    image: docker.io/gotenberg/gotenberg:8.38.1@sha256:aa552cc115db488e0f0bcb07446aac13071ad51505b642c84bb894500907b42b
+    image: docker.io/gotenberg/gotenberg:8.40.0@sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
     cpus: 2.0
     labels:
       dev.dozzle.group: paperless
@@ -163,7 +163,7 @@ services:
   tika:
     <<: *service-defaults
     container_name: paperless_tika
-    image: docker.io/apache/tika:3.3.3.0@sha256:326b238b37904c94ff61fed87afe0af72e6a29fa715933b10af97b7d56f1d4cb
+    image: docker.io/apache/tika:3.4.0.0@sha256:9f3e5bb9da4229a971a4839416b3204499f20668ee834fa741a6a7504bbea7bf
     cpus: 2.0
     # A JVM sizes its heap from visible memory (a quarter of the host without a
     # limit, #447). With 2g the default 25% gives a 512 MiB heap. A heap stated
