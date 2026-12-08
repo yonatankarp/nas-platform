@@ -106,7 +106,7 @@ services:
   unpackerr:
     <<: *service-defaults
     container_name: unpackerr
-    image: docker.io/golift/unpackerr:v0.16.1@sha256:244fc45cb207308f60e8f52dd703c2b3463385752de0f9517c58ff9d331ed15e
+    image: docker.io/golift/unpackerr:v1.1.0@sha256:d4896bf1426ed8a0b5fbcc33e7280e90a110b0c3f83c06ab78b9b5d0c1f7a1a4
     cpus: 1.0
     labels:
       dev.dozzle.group: downloaders
