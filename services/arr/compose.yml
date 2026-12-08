@@ -44,7 +44,7 @@ services:
   radarr:
     <<: *service-defaults
     container_name: radarr
-    image: lscr.io/linuxserver/radarr:6.4.4@sha256:084b3b2ab1d0ef930660727259546a241f2bdf67c9ed085d54bf1486a6887c9b
+    image: lscr.io/linuxserver/radarr:6.4.4@sha256:7a20f20de63706eee2ff6e4ac1f989a70c961f456aa47ccb6c78f2bb7657d9ae
     cpus: 1.0
     labels:
       dev.dozzle.group: arr
@@ -62,7 +62,7 @@ services:
   sonarr:
     <<: *service-defaults
     container_name: sonarr
-    image: lscr.io/linuxserver/sonarr:4.0.20@sha256:48e36b608b461273b9dae857725cd0561a127f2c694b687318f6d0c5ce63e5c9
+    image: lscr.io/linuxserver/sonarr:4.0.20@sha256:8f4571cb63ab8f187723a0aa23c9346f5d12b85352e864267e1885ccbafca535
     cpus: 1.0
     labels:
       dev.dozzle.group: arr
@@ -80,7 +80,7 @@ services:
   prowlarr:
     <<: *service-defaults
     container_name: prowlarr
-    image: lscr.io/linuxserver/prowlarr:2.6.5@sha256:b3b00047ed20f6ce2b16780145cb6a0acb51c9e28ea6aa6f5dcd33c7034f1797
+    image: lscr.io/linuxserver/prowlarr:2.7.0@sha256:6660787a99b2e58203539583663c973b48979fc00ff2cb78dc0ea17429e1f6ef
     cpus: 0.5
     labels:
       dev.dozzle.group: arr
@@ -100,7 +100,7 @@ services:
     # A random container ID like 123e45678901 parses as `.inf` in Bazarr's TOML
     # settings and every later submit answers 406 (#708); a fixed name heals it.
     hostname: bazarr
-    image: lscr.io/linuxserver/bazarr:1.6.2@sha256:946dc8c5bb5331418eac60050cf40a63cb8f66ac039841dda493870e3559799c
+    image: lscr.io/linuxserver/bazarr:1.6.2@sha256:77e30b8d0b2c2c5e23b011bb14b37ca590f17627bf2f0b4852323a3e6acd3ec6
     cpus: 1.0
     labels:
       dev.dozzle.group: arr
@@ -118,7 +118,7 @@ services:
   configarr:
     <<: *job-defaults
     profiles: [jobs]
-    image: ghcr.io/raydak-labs/configarr:1.37.0@sha256:49f891499efbbec6631c621980faaadae5ac7d1be15222779a914d22c703b6ec
+    image: ghcr.io/raydak-labs/configarr:1.41.1@sha256:7dcce2a8517f4f9424ce7e198cfd9e3e3779ce499127b8f56668b00f885b9120
     user: "${NAS_UID:?}:${NAS_GID:?}"
     cpus: 0.5
     environment:

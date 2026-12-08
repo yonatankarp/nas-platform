@@ -24,7 +24,7 @@ services:
   komga:
     <<: *service-defaults
     container_name: komga
-    image: docker.io/gotson/komga:1.29.1@sha256:9fa656e8259bbd75c0f654bdfa91abf2b4813cbf4f40e80eb292495446ffdf1f
+    image: docker.io/gotson/komga:1.30.3@sha256:3585021bc37f2a6dd4247c7501c918cf5d760f4e20aaded6cbdc02730369e115
     cpus: 1.5
     labels:
       dev.dozzle.name: komga
