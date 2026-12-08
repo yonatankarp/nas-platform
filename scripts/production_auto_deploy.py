@@ -15,6 +15,7 @@ import os
 from pathlib import Path
 import re
 import selectors
+import shutil
 import signal
 import subprocess
 import sys
@@ -62,6 +63,8 @@ MAX_TITLE_CHARACTERS = 250
 MAX_URL_CHARACTERS = 512
 MAX_URL_TITLE_CHARACTERS = 100
 COMMAND_TIMEOUT_SECONDS = 60 * 60
+# Each of the shared-memory probe and its repair container (see shared_memory_failure).
+SHARED_MEMORY_TIMEOUT_SECONDS = 60
 # Half the hourly cadence, so a stuck verify fails before the next is due (#351).
 VERIFY_TIMEOUT_SECONDS = 30 * 60
 # Per hourly-only tag, after the services in the same lock hold.
@@ -194,6 +197,8 @@ class Config:
     # Protected curl configs holding each Pushover app's token (#558). None: cannot publish.
     pushover_alerts_curl_config: Path | None = None
     pushover_deployments_curl_config: Path | None = None
+    # A pinned image already on the host; "" (an older template's file) repairs nothing.
+    shared_memory_repair_image: str = ""
 
 
 _PATH_FIELDS = frozenset(
@@ -280,7 +285,7 @@ def _config_values(payload: dict, unpublishable: list) -> dict[str, object]:
             continue
         if field.name not in payload:
             # Absent in an older template's file (#327): no hourly-only checks.
-            if field.name == "hourly_only_verify_tags":
+            if field.name in ("hourly_only_verify_tags", "shared_memory_repair_image"):
                 values[field.name] = ""
                 continue
             raise ConfigurationError(f"configuration is missing {field.name}")
@@ -1086,6 +1091,42 @@ def _deploy_invocations(config: Config):
     )
 
 
+def shared_memory_failure(config: Config) -> str | None:
+    """Repair the shared memory Ansible needs before it starts; None when usable.
+
+    An ADM reboot leaves /dev/shm's target at 0755, and Ansible then dies before its
+    first task: fifteen days without a deploy in 2026-12. The deploy user has no sudo
+    but is in the docker group, so a pinned container sets that one directory to 1777.
+    """
+
+    environment = {"PATH": config.tool_path, "LC_ALL": "C"}
+
+    def finishes(arguments) -> bool:
+        try:
+            return subprocess.run(
+                arguments, env=environment, stdin=subprocess.DEVNULL, capture_output=True,
+                timeout=SHARED_MEMORY_TIMEOUT_SECONDS, check=False,
+            ).returncode == 0
+        except (OSError, subprocess.SubprocessError):
+            return False
+
+    interpreter = _tooling_bin(config) / "python"
+    probe = [str(interpreter), "-c", "from multiprocessing import Semaphore; Semaphore(1)"]
+    # No interpreter to probe with: sync_tooling names that failure, not this.
+    if not interpreter.exists() or finishes(probe):
+        return None
+    target = Path(os.path.realpath("/dev/shm"))
+    hint = f"Python multiprocessing cannot use {target}: run sudo chmod 1777 {target}"
+    docker = shutil.which("docker", path=config.tool_path)
+    # Only a directory named shm: a link retargeted at /run must never be loosened.
+    if not config.shared_memory_repair_image or docker is None \
+            or target.name != "shm" or not target.is_dir():
+        return hint
+    finishes([docker, "run", "--rm", "--network", "none", "--volume", f"{target}:/shm",
+              config.shared_memory_repair_image, "chmod", "1777", "/shm"])
+    return None if finishes(probe) else hint
+
+
 def deploy(config: Config, sha: str, log) -> bool:
     """Deploy one candidate revision, stopping at the first failing play.
 
@@ -1097,6 +1138,10 @@ def deploy(config: Config, sha: str, log) -> bool:
         SUMMARY_PATH_ENVIRONMENT: str(_summary_path(config))
     }
     try:
+        # Transient: the revision is innocent, so the next tick retries it.
+        failure = shared_memory_failure(config)
+        if failure is not None:
+            raise TransientDeploymentError(failure)
         update_checkout(config, sha, log=log)
         sync_tooling(config, log=log)
         for arguments in _deploy_invocations(config):
@@ -2130,6 +2175,14 @@ def converge(config: Config, arguments: list[str]) -> int:
             return 1
         environment = dict(os.environ)
         environment[LOCK_OWNER_ENVIRONMENT] = str(os.getpid())
+        # The virtualenv first, as a poll runs it: interpreter discovery otherwise
+        # finds a login-PATH python3 that cannot import requests.
+        environment["PATH"] = os.pathsep.join(
+            part for part in (str(_tooling_bin(config)), environment.get("PATH", "")) if part
+        )
+        failure = shared_memory_failure(config)
+        if failure is not None:
+            print(f"production auto-deploy: {failure}", file=sys.stderr)
         # The collections the poller's plays load (#902); HOME stays the operator's.
         environment.setdefault("ANSIBLE_COLLECTIONS_PATH", str(_collections_path(config)))
         # announce_release never runs after an operator's command.
@@ -2312,6 +2365,9 @@ def verify(config: Config) -> bool | None:
                 f"{head or 'an unreadable revision'}, not the deployed {deployed['sha']}"
             )
             return None
+        failure = shared_memory_failure(config)
+        if failure is not None:
+            print(f"production auto-deploy: {failure}", file=sys.stderr)
         log_path = config.log_root / "verify.log"
         passed = _run_verify_play(config, config.verify_tags, log_path, VERIFY_TIMEOUT_SECONDS) == 0
         note_verify_verdict(config, passed, head, log_path)

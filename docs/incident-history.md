@@ -162,6 +162,23 @@ deploy account's home is not reachable at all. The copies of `_write_private`
 once drifted until one fsynced without repairing the mode and the other repaired
 the mode without fsyncing. Each carried the bug the other had fixed (#354).
 
+**Fifteen days without a deploy (2026-12).** The NAS rebooted and ADM left
+`/dev/shm`'s target, `/run/shm`, at `0755`. Ansible refuses to start without
+multiprocessing, so every attempt died before its first task. Each attempt
+recorded its revision as failed, and the poller never retries a failed revision
+on its own, so nothing deployed from Nov 23 to Dec 8. The deploy account has no
+sudo, so no play can repair this, and a play could not run to try anyway. The
+poller now probes multiprocessing before Ansible runs: on deploys, on the
+hourly verify and on `--converge`. When the probe fails, it sets that one
+directory back to `1777` through a container on the alert relay's pinned image,
+using the account's `docker` group membership. If the probe still fails after
+that, the attempt is transient, so it is forgotten and retried, and its alert
+names the `sudo chmod` to run. The same incident found that `--converge` passed
+the operator's login `PATH` through unchanged. Ansible then discovered a
+`python3` that could not import `requests`, and every manual converge failed
+preflight. The launcher now puts the checkout's virtualenv first on `PATH`, as
+a poll does.
+
 ## Argument specs and loop variables
 
 Rule: `CLAUDE.md`, *Architecture*.

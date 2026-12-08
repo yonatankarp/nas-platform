@@ -10,7 +10,8 @@
 # poll, and the loser died 1463 tasks in on a containment guard reporting an
 # unsafe deployment target. Inventory, tags and vault password provider stay the
 # operator's choice; the ansible-playbook is the controller checkout's .venv one,
-# run from inside that checkout (#902), and the checkout's HEAD is printed first,
+# run from inside that checkout (#902) with that .venv first on PATH, so the
+# interpreter Ansible discovers can import requests; the checkout's HEAD is printed first,
 # because it sits at whatever revision the poller last left it.
 #
 #   $HOME/.local/bin/nas-platform-deploy --converge -- -i inventory/local.yml site.yml --ask-vault-pass

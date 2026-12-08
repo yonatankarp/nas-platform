@@ -43,7 +43,7 @@ CONFIG_KEYS = %w[
   log_retention_days log_root
   platform_callback_host platform_nas_address
   platform_public_host pushover_alerts_curl_config pushover_deployments_curl_config
-  repository repository_url state_root tool_path
+  repository repository_url shared_memory_repair_image state_root tool_path
   vault_password_file verify_tags workflow workflow_name
 ].freeze
 
@@ -567,6 +567,11 @@ Dir.mktmpdir("auto-deploy-role") do |root|
           "deployer.json keys must match the poller's Config exactly; " \
           "extra=#{(config.keys - CONFIG_KEYS).inspect} " \
           "missing=#{(CONFIG_KEYS - config.keys).inspect}")
+    check(failures, config["shared_memory_repair_image"] ==
+                    YAML.safe_load_file(File.join(ROOT, "services/dozzle/compose.yml"), aliases: true)
+                      .dig("services", "alert-relay", "image"),
+          "shared_memory_repair_image must be the alert relay's pinned image, got " \
+          "#{config['shared_memory_repair_image'].inspect}")
     check(failures, config["ansible_locale"].to_s.downcase.include?("utf"),
           "ansible_locale must be a UTF-8 locale, got #{config['ansible_locale'].inspect}")
 
