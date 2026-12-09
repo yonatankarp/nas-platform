@@ -1,7 +1,9 @@
 #!/bin/sh
 # Regression proof for the Paperless drill's login budget: a per-pass login in the
 # deletion poll hit HTTP 429 on warm runs. The stub allows exactly the three logins
-# a correct drill needs, so the check is a count rather than wall-clock timing.
+# a correct drill needs, so the check is a count rather than wall-clock timing. Its
+# first login answers 429 with Retry-After, as after a converge spent the window, and
+# the drill must wait that out once; a 429 past the budget names no wait and is fatal.
 set -eu
 set +x
 umask 077
@@ -130,6 +132,7 @@ File.write("#{PORT_FILE}.partial", "#{server.addr.fetch(1)}\n")
 File.rename("#{PORT_FILE}.partial", PORT_FILE)
 
 logins = 0
+throttled_once = false
 deleted = false
 polls = 0
 loop do
@@ -145,7 +148,13 @@ loop do
   route = path.to_s.split("?").fetch(0)
   status = 200
   body = nil
-  if method == "POST" && route == "/api/token/"
+  retry_after = nil
+  if method == "POST" && route == "/api/token/" && !throttled_once
+    throttled_once = true
+    status = 429
+    retry_after = 0
+    body = { "detail" => "Request was throttled. Expected available in 0 seconds." }
+  elsif method == "POST" && route == "/api/token/"
     logins += 1
     if logins > BUDGET
       status = 429
@@ -172,6 +181,7 @@ loop do
   socket.print(
     "HTTP/1.1 #{status} STUB\r\n" \
     "Content-Type: application/json\r\n" \
+    "#{retry_after.nil? ? '' : "Retry-After: #{retry_after}\r\n"}" \
     "Content-Length: #{payload.bytesize}\r\n" \
     "Connection: close\r\n\r\n"
   )
@@ -223,11 +233,11 @@ grep -qF 'Paperless coordinated snapshot restored' "$fixture/stdout" ||
   fail 'the drill did not report the restore it exists to prove'
 
 # Exact on purpose: a fourth login is the loop authenticating again.
-logins=$(ledger_count '^POST /api/token/ ')
+logins=$(ledger_count '^POST /api/token/ 200$')
 [ "$logins" -eq 3 ] ||
   fail "the drill spent $logins login(s) rather than one per phase that needs one"
-[ "$(ledger_count ' 429$')" -eq 0 ] ||
-  fail 'the drill tripped the login throttle'
+[ "$(ledger_count ' 429$')" -eq 1 ] ||
+  fail 'the drill did not wait out exactly the one planted throttle'
 
 deletes=$(ledger_count '^DELETE /api/documents/')
 [ "$deletes" -eq 2 ] ||
