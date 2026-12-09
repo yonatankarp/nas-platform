@@ -12,7 +12,7 @@ requests_version=2.34.2
 runner_image=docker.io/library/python:3.14-alpine@sha256:4104eb5d3c499c3846858d408a9b73018ca9b718a484f54cf75c2c2da967c3a8
 # `~` rather than `=`: apk's `=` needs the distro revision, so an -r0 to -r1 bump
 # drops the pin out of the index. It also lets Renovate track it via repology.
-ruby_package='ruby~3.4.13'
+ruby_package='ruby~4.0.10'
 curl_package='curl~8.23.0'
 
 # The pre-built controller toolchain (the pins above, the Dockerfile and
