@@ -10,5 +10,5 @@ pinchflat_compose_project_name: >-
 # Pinned because the image's bundled yt-dlp is stale (see services/pinchflat/compose.yml).
 # Version and checksum move together; the zipapp serves amd64 and arm64 alike.
 pinchflat_ytdlp_version: "2026.12.06"
-pinchflat_ytdlp_sha256: "b7af77f686e95f7845ce8d09d21957718febb8b48b30555adb9dd2292ad7bf14"
+pinchflat_ytdlp_sha256: "72dc239eb5d7706361f166198753981d5353ef2d44672d0a5034a57ce595b26d"
 pinchflat_ytdlp_host_path: "{{ nas_docker_root }}/pinchflat/bin/yt-dlp"
