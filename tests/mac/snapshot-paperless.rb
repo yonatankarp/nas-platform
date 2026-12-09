@@ -131,8 +131,16 @@ def request(method, path, token: nil, body: nil, expected: [200])
     request["Content-Type"] = "application/json"
     request.body = JSON.generate(body)
   end
-  response = Net::HTTP.start(uri.host, uri.port, open_timeout: 5, read_timeout: 60) do |http|
-    http.request(request)
+  response = nil
+  # Paperless throttles /api/token/ at five a minute, and a converge's own logins can
+  # spend that window just before this one: wait once for the Retry-After it names.
+  2.times do
+    response = Net::HTTP.start(uri.host, uri.port, open_timeout: 5, read_timeout: 60) do |http|
+      http.request(request)
+    end
+    wait = Integer(response["Retry-After"].to_s, 10, exception: false)
+    break unless response.code == "429" && wait && wait.between?(0, 65)
+    sleep(wait + 1)
   end
   die("#{method.upcase} #{uri.path} returned HTTP #{response.code}") unless
     expected.include?(response.code.to_i)
