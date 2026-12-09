@@ -1,6 +1,6 @@
 #!/bin/sh
 
-cleanup_sandbox_image=docker.io/library/python:3.14-alpine@sha256:4104eb5d3c499c3846858d408a9b73018ca9b718a484f54cf75c2c2da967c3a8
+cleanup_sandbox_image=docker.io/library/python:3.14-alpine@sha256:612257d84643cd0004760235eac1b33ca0b4b7d45910a9644033020e9a316487
 # Nothing is deleted by a fixed production name: resources are found by exact
 # Compose ownership labels and matched against their exact namespaced identity.
 cleanup_sandbox_projects='beszel dozzle audiobookshelf komga jellyfin immich paperless'
