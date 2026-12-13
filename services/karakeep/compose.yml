@@ -100,7 +100,7 @@ services:
     # MEILISEARCH MIGRATES ITS INDEX ONLY WITH MEILI_UPGRADE_DB set (below);
     # without it a newer engine crash-loops on an older index. The upgrade is still
     # one-way, so the downgrade guard and automerge hold apply. Index is recovery: cache.
-    image: docker.io/getmeili/meilisearch:v1.60.0@sha256:baad19324a589607f2d3782923ebbfecc20c1fd57e09a2491234256d35f269c3
+    image: docker.io/getmeili/meilisearch:v1.60.1@sha256:886ac790377daf1aa13a837c59591bd763c3d4917c22e098fa86d684dfdba9e3
     cpus: 1.0
     labels:
       dev.dozzle.group: karakeep
