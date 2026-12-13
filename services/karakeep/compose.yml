@@ -28,7 +28,7 @@ services:
     # THIS IMAGE MIGRATES ITS OWN STORE (drizzle migrations against /data/db.db on
     # start), so a bump is one-way; renovate.json withholds automerge and
     # roles/image_downgrade_guard refuses a downgrade (#511).
-    image: ghcr.io/karakeep-app/karakeep:0.33.2@sha256:b069e4307dec06ea06d16989c6861c30a1ff208568be44ed5fb5d422cd3e950c
+    image: ghcr.io/karakeep-app/karakeep:0.36.0@sha256:b6edd18580d4db13093fcddc6cd1fafc9787524a265c4060352f34c91ca8c9d2
     cpus: 2.0
     labels:
       dev.dozzle.group: karakeep
