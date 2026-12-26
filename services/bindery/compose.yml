@@ -16,7 +16,7 @@ services:
   # so it joins media-control and converges after arr and downloaders.
   bindery:
     container_name: bindery
-    image: ghcr.io/vavallee/bindery:v1.55.0@sha256:3ba46ddae8d66123539761104adc82763ddff70d3c1d934e5f107af287ce04ec
+    image: ghcr.io/vavallee/bindery:v1.58.0@sha256:9a8f4744afb360dc1702db8fba144fde5251b045eb216e4588cad94ed608f6ca
     cpuset: ${PLATFORM_CONTAINER_CPUSET:?}
     cpus: 1.0
     labels:

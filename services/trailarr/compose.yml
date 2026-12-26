@@ -28,7 +28,7 @@ services:
   trailarr:
     <<: *service-defaults
     container_name: trailarr
-    image: docker.io/nandyalu/trailarr:0.14.5@sha256:106230c29adf935a84bd36d7bd1840d470aab7376a5229a8308dbaa3d567146d
+    image: docker.io/nandyalu/trailarr:0.15.1@sha256:dc922425c53158269fcc027b7af1ec1623a8abbf84608e0b124356c97859087b
     # One trailer transcode at a time; ffmpeg is the only CPU-bound work.
     cpus: 1.0
     labels:
