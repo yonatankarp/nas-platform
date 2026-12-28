@@ -84,6 +84,10 @@ requirements = YAML.safe_load_file(File.join(ROOT, "requirements.yml"))
 requirements.fetch("collections").each do |collection|
   check(failures, collection["version"].to_s.match?(/\A\d+\.\d+\.\d+\z/),
         "collection #{collection['name']} must be version-pinned")
+  check(failures, collection["type"] == "git" &&
+                  collection["source"].to_s.match?(%r{\Ahttps://github\.com/.+\.git\z}),
+        "collection #{collection['name']} must install from a GitHub .git source: Galaxy " \
+        "outages stop deployments, and Renovate cannot track a source without the suffix")
 end
 
 config = File.read(File.join(ROOT, "ansible.cfg"))
