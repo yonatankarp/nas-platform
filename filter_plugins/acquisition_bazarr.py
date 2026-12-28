@@ -8,6 +8,7 @@ normalizers below are that asymmetry.
 from __future__ import annotations
 
 import hashlib
+import hmac
 import re
 import runpy
 from copy import deepcopy
@@ -468,6 +469,27 @@ def _bazarr_desired_connection(
     }
 
 
+# Bazarr 1.6.3+ stores werkzeug's `pbkdf2:sha256:<iterations>$<salt>$<hex>`.
+_BAZARR_SALTED_HASH = re.compile(r"pbkdf2:sha256:([1-9][0-9]{0,6})\$([^$]+)\$([0-9a-f]{64})")
+
+
+def _bazarr_desired_password_hash(password: str, stored: Any) -> str:
+    """Return the stored hash when it is this password's, else the MD5 to report as drift.
+
+    A salted hash cannot be predicted, only verified. MD5 stays accepted: the
+    config template seeds it and Bazarr upgrades it at the first login.
+    """
+    salted = _BAZARR_SALTED_HASH.fullmatch(stored) if isinstance(stored, str) else None
+    if salted:
+        iterations, salt, digest = salted.groups()
+        candidate = hashlib.pbkdf2_hmac(
+            "sha256", password.encode("utf-8"), salt.encode("utf-8"), int(iterations)
+        ).hex()
+        if hmac.compare_digest(candidate, digest):
+            return stored
+    return hashlib.md5(password.encode("utf-8"), usedforsecurity=False).hexdigest()
+
+
 def acquisition_bazarr_owned_projections(
     settings: Any,
     language_state: Any,
@@ -495,9 +517,7 @@ def acquisition_bazarr_owned_projections(
     sonarr = _mapping(settings.get("sonarr"), "Bazarr Sonarr settings")
 
     desired_connection_settings = {
-        "auth.password": hashlib.md5(
-            password.encode("utf-8"), usedforsecurity=False
-        ).hexdigest(),
+        "auth.password": _bazarr_desired_password_hash(password, auth.get("password")),
         "radarr.apikey": radarr_api_key,
         "sonarr.apikey": sonarr_api_key,
     }
