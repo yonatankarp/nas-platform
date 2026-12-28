@@ -150,7 +150,7 @@ services:
     container_name: beszel_socket_proxy
     # Serves every container's environment, i.e. every rendered .env (#829), so it is
     # kept off default where the wildcard-bound hub could reach it.
-    image: lscr.io/linuxserver/socket-proxy:3.4.9@sha256:0d164a964d46a6981b97fd82809175f7348720f43db7b54856aebbfbfb3c35f2
+    image: lscr.io/linuxserver/socket-proxy:3.4.11@sha256:82cd81286ce9b7378d33ed21163fab119dbd36682d165a9e6eff4355ab5fde59
     cpus: 0.5
     labels:
       dev.dozzle.group: beszel
