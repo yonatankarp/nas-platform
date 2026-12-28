@@ -3,6 +3,17 @@
 # docker_compose_v2, which reports real change status and supports check mode.
 # Compose needs the Docker CLI plugin; the pinned network and container-info API
 # modules additionally require requests in the managed target interpreter.
+#
+# From GitHub, not Galaxy: a Galaxy outage in December 2026 failed CI and would
+# have failed every NAS deployment. A dependency left off this list is resolved
+# from Galaxy, so what community.docker depends on is named here too. Renovate
+# tracks a source only when it ends in `.git`.
 collections:
   - name: community.docker
+    source: https://github.com/ansible-collections/community.docker.git
+    type: git
     version: 5.4.2
+  - name: community.library_inventory_filtering_v1
+    source: https://github.com/ansible-collections/community.library_inventory_filtering.git
+    type: git
+    version: 1.1.5
