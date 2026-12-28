@@ -262,8 +262,8 @@
     }
   ],
   "customDatasources": {
-    "alpine-3.24-main": {
-      "defaultRegistryUrlTemplate": "https://raw.githubusercontent.com/alpinelinux/aports/3.24-stable/main/{{packageName}}/APKBUILD",
+    "alpine-3.25-main": {
+      "defaultRegistryUrlTemplate": "https://raw.githubusercontent.com/alpinelinux/aports/3.25-stable/main/{{packageName}}/APKBUILD",
       "format": "plain"
     }
   },
@@ -354,7 +354,7 @@
       "datasourceTemplate": "pypi"
     },
     {
-      "description": "Alpine ruby pinned by the integration harness. The pin uses apk's fuzzy `~` so a distro revision bump cannot drop it out of the index. Alpine's official 3.24-stable APKBUILD is the source of truth for versions available to the runner image.",
+      "description": "Alpine ruby pinned by the integration harness. The pin uses apk's fuzzy `~` so a distro revision bump cannot drop it out of the index. Alpine's official 3.25-stable APKBUILD is the source of truth for versions available to the runner image.",
       "customType": "regex",
       "managerFilePatterns": [
         "/^tests/integration\\.sh$/"
@@ -363,7 +363,7 @@
         "ruby_package='ruby~(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)'"
       ],
       "depNameTemplate": "ruby",
-      "datasourceTemplate": "custom.alpine-3.24-main",
+      "datasourceTemplate": "custom.alpine-3.25-main",
       "extractVersionTemplate": "^pkgver=(?<version>.+)$",
       "versioningTemplate": "loose"
     },
@@ -377,7 +377,7 @@
         "curl_package='curl~(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)'"
       ],
       "depNameTemplate": "curl",
-      "datasourceTemplate": "custom.alpine-3.24-main",
+      "datasourceTemplate": "custom.alpine-3.25-main",
       "extractVersionTemplate": "^pkgver=(?<version>.+)$",
       "versioningTemplate": "loose"
     }

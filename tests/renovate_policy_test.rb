@@ -19,7 +19,7 @@ IMMICH_PACKAGES = Set.new(%w[
   ghcr.io/immich-app/immich-server
   ghcr.io/immich-app/immich-machine-learning
 ]).freeze
-ALPINE_PACKAGE_DATASOURCE = "custom.alpine-3.24-main"
+ALPINE_PACKAGE_DATASOURCE = "custom.alpine-3.25-main"
 ALPINE_PACKAGE_NAMES = Set.new(%w[ruby curl]).freeze
 
 failures = []
@@ -490,28 +490,28 @@ check(failures, workflow_managers.all? { |manager| manager["datasourceTemplate"]
       "the workflow pin must resolve against npm, which is where renovate ships")
 
 # Alpine pins resolve from the runner's release branch; Repology can lag.
-alpine_datasource = config.dig("customDatasources", "alpine-3.24-main")
+alpine_datasource = config.dig("customDatasources", "alpine-3.25-main")
 check(failures,
       alpine_datasource == {
         "defaultRegistryUrlTemplate" =>
-          "https://raw.githubusercontent.com/alpinelinux/aports/3.24-stable/main/{{packageName}}/APKBUILD",
+          "https://raw.githubusercontent.com/alpinelinux/aports/3.25-stable/main/{{packageName}}/APKBUILD",
         "format" => "plain"
       },
-      "Alpine pins must use the official 3.24-stable APKBUILD datasource")
+      "Alpine pins must use the official 3.25-stable APKBUILD datasource")
 
 alpine_managers = Array(config["customManagers"]).select do |manager|
   manager["datasourceTemplate"] == ALPINE_PACKAGE_DATASOURCE
 end
 check(failures, Set.new(alpine_managers.map { |manager| manager["depNameTemplate"] }) ==
                 ALPINE_PACKAGE_NAMES,
-      "Renovate must track ruby and curl through the Alpine 3.24 datasource")
+      "Renovate must track ruby and curl through the Alpine 3.25 datasource")
 check(failures, alpine_managers.all? { |manager| manager["extractVersionTemplate"] ==
                                                "^pkgver=(?<version>.+)$" },
       "Alpine managers must extract pkgver from APKBUILD")
 check(failures, Array(config["customManagers"]).none? do |manager|
   manager["datasourceTemplate"] == "repology" &&
-    manager["depNameTemplate"].to_s.start_with?("alpine_3_24/")
-end, "Alpine 3.24 pins must not depend on Repology coverage")
+    manager["depNameTemplate"].to_s.start_with?("alpine_")
+end, "Alpine 3.25 pins must not depend on Repology coverage")
 
 # An image pinned outside Compose is invisible to Renovate and drifts (the Configarr
 # fingerprint did). The Compose definition is the one pin.
