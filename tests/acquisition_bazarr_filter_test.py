@@ -120,6 +120,23 @@ def collect_failures():
           != fixture["password"],
           "the desired password must be the hash Bazarr stores, not the plaintext")
 
+    # Bazarr 1.6.3+ stores a salted hash: "fixture-bazarr-admin-secret" at 1000 rounds.
+    salted = ("pbkdf2:sha256:1000$fixtureSalt$"
+              "5adc2975c262998f5980319a8d254cb0519d627751a505a8a0d2696d0404f62f")
+    check(failures, differences(project(settings=settings_with(
+        lambda s: s["auth"].update(password=salted)))) == [],
+          "a salted hash of the declared password must not look like drift")
+    for label, stored, password in [
+        ("another password", salted, "someone-elses-secret"),
+        ("a corrupted digest", salted[:-1] + ("0" if salted[-1] != "0" else "1"),
+         fixture["password"]),
+        ("an unknown scheme", salted.replace("pbkdf2", "scrypt"), fixture["password"]),
+    ]:
+        check(failures, differences(project(
+            settings=settings_with(lambda s, stored=stored: s["auth"].update(password=stored)),
+            password=password)) == ["connection.readable_secrets.auth.password"],
+              f"a salted hash of {label} must be named as password drift")
+
     unmanaged = project(settings=settings_with(
         lambda s: s["general"].update(enabled_providers=["animetosho", "opensubtitles"])
     ))

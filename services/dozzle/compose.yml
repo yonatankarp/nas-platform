@@ -23,7 +23,7 @@ services:
   alert-relay:
     <<: *service-defaults
     container_name: dozzle_alert_relay
-    image: docker.io/library/python:3.14-alpine@sha256:fc403c2c50f4565c87acd31ec1c134cd3bbd7819a35f3018307515d7ed1f6c86
+    image: docker.io/library/python:3.14-alpine@sha256:9d944bbbe74e157fd2489f44c5217fdf29c5edde90a11f1a99626570ae0ce193
     cpus: 0.5
     labels:
       dev.dozzle.group: dozzle
@@ -78,7 +78,7 @@ services:
   dozzle:
     <<: *service-defaults
     container_name: dozzle
-    image: docker.io/amir20/dozzle:v11.6.1@sha256:9acf3d1fbaa75807432d9c88a66f237b276e587cf02d6b0bcb7cfa8df569f56d
+    image: docker.io/amir20/dozzle:v11.6.7@sha256:2bfe2e4a8616969a5a6e640a9c56919b11ac10257537d05ce4d250fede45a4b9
     cpus: 1.0
     labels:
       dev.dozzle.group: dozzle
