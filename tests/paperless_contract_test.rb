@@ -345,6 +345,16 @@ STATIC_ROWS = [
     expects: "managed mail rule must be enabled and non-destructive"
   },
   {
+    name: "the managed mail rule titling documents from the subject",
+    argument: "roles/paperless_ngx/defaults/main.yml",
+    break: lambda { |root|
+      edit_yaml(root, "roles/paperless_ngx/defaults/main.yml", aliases: false) do |document|
+        document.fetch("paperless_mail_rule")["assign_title_from"] = 1
+      end
+    },
+    expects: "managed mail rule must title from the attachment file name and skip signature logos"
+  },
+  {
     name: "a state path argument that accepts any value",
     argument: "roles/paperless_ngx/meta/argument_specs.yml",
     break: lambda { |root|

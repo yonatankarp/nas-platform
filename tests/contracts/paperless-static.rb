@@ -413,3 +413,6 @@ rule = defaults.fetch("paperless_mail_rule")
 refuse("managed mail rule must be enabled and non-destructive") unless
   rule.fetch("enabled") == true && rule.fetch("folder") == "INBOX" &&
   rule.fetch("action") == 3 && rule.fetch("consumption_scope") == 1
+refuse("managed mail rule must title from the attachment file name and skip signature logos") unless
+  rule.fetch("assign_title_from") == 2 &&
+  rule.fetch("filter_attachment_filename_exclude") == "image00?.*"

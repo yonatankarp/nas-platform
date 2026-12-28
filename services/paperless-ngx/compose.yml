@@ -116,6 +116,9 @@ services:
       PAPERLESS_DBNAME: ${DB_NAME:?}
       PAPERLESS_DBPASS: ${DB_PASSWORD:?}
       PAPERLESS_DBUSER: ${DB_USER:?}
+      # Read a date in the file name before one in the text. DMY also reads
+      # 2026-11-25 correctly; YMD would read 05.03.24 as 2005-03-24.
+      PAPERLESS_FILENAME_DATE_ORDER: DMY
       PAPERLESS_OCR_LANGUAGE: deu+eng+heb
       PAPERLESS_REDIS: ${PAPERLESS_REDIS:?}
       PAPERLESS_SCRATCH_DIR: /usr/src/paperless/cache
