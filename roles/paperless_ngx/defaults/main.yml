@@ -39,11 +39,15 @@ paperless_mail_rule:
   filter_subject: null
   filter_body: null
   filter_attachment_filename_include: null
-  filter_attachment_filename_exclude: null
+  # Outlook names signature logos image001.png and sends them as attachments.
+  # The two zeros matter: iOS names a real photo image0.jpeg.
+  filter_attachment_filename_exclude: "image00?.*"
   maximum_age: 30
   action: 3
   action_parameter: null
-  assign_title_from: 1
+  # 2 is the attachment file name; 1, the subject, gives every attachment of a
+  # reply thread the same "Re: ..." title.
+  assign_title_from: 2
   assign_tags: []
   assign_correspondent_from: 1
   assign_correspondent: null
