@@ -94,6 +94,13 @@ end
 STATIC_ROWS = [
   { name: "an intact repository", break: ->(_root) {}, expects: nil },
   {
+    name: "database PGDATA selecting a different directory from the mounted cluster",
+    break: ->(root) do
+      compose_service(root, "database") { |spec| spec.fetch("environment")["PGDATA"] = "/var/lib/postgresql/data" }
+    end,
+    expects: "database PGDATA must match the stock PostgreSQL mount"
+  },
+  {
     name: "a container missing from the stack",
     break: ->(root) { edit_yaml(root, "services/immich/compose.yml") { |d| d.fetch("services").delete("redis") } },
     expects: "stack composition differs: database, immich-machine-learning, immich-server"
