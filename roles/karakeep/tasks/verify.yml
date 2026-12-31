@@ -4,35 +4,18 @@
 # chrome and proves the vault identity still administers. clientConfig reports
 # the effective DISABLE_SIGNUPS unauthenticated.
 
-- name: Read a Karakeep sign-in token for verification
-  tags: [platform_verify_karakeep]
-  ansible.builtin.uri:
-    url: "{{ karakeep_url }}/api/auth/csrf"
-    method: GET
-    status_code: "{{ range(100, 600) | list }}"
-    return_content: true
-  register: karakeep_verify_csrf
-  failed_when: false
-  changed_when: false
-  check_mode: false
-  when:
-    - karakeep_deployment_enabled | bool
-    - not ansible_check_mode
-
 # Redacted: the request carries the administrator password.
 - name: Sign in as the Karakeep administrator for verification
   tags: [platform_verify_karakeep]
   ansible.builtin.uri:
-    url: "{{ karakeep_url }}/api/auth/callback/credentials"
+    url: "{{ karakeep_url }}/api/auth/sign-in/email"
     method: POST
-    body_format: form-urlencoded
+    body_format: json
     body:
-      csrfToken: "{{ (karakeep_verify_csrf.json | default({})).csrfToken | default('') }}"
       email: "{{ vault_karakeep_admin_email }}"
       password: "{{ vault_karakeep_admin_password }}"
-      json: "true"
     headers:
-      Cookie: "{{ karakeep_verify_csrf.cookies_string | default('') }}"
+      Origin: "{{ karakeep_url }}"
     status_code: "{{ range(100, 600) | list }}"
     return_content: true
   register: karakeep_verify_login
@@ -62,6 +45,27 @@
   when:
     - karakeep_deployment_enabled | bool
     - not ansible_check_mode
+
+# Redacted: the request carries the session cookie.
+- name: Sign the Karakeep verification out
+  tags: [platform_verify_karakeep]
+  ansible.builtin.uri:
+    url: "{{ karakeep_url }}/api/auth/sign-out"
+    method: POST
+    body_format: json
+    body: {}
+    headers:
+      Origin: "{{ karakeep_url }}"
+      Cookie: "{{ karakeep_verify_login.cookies_string }}"
+    status_code: "{{ range(100, 600) | list }}"
+  failed_when: false
+  changed_when: false
+  check_mode: false
+  no_log: true
+  when:
+    - karakeep_deployment_enabled | bool
+    - not ansible_check_mode
+    - (karakeep_verify_login.status | default(0) | int) == 200
 
 - name: Verify the Karakeep signup door
   tags: [platform_verify_karakeep]

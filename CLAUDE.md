@@ -532,10 +532,11 @@ password, the instance `secret` and `passwordsalt`, and the cache password into
 it in clear at mode 0640; the user's own documents are a separate mount over
 its `data/`, on the media root), Karakeep's `db.db` in its data root (every account's
 bcrypt password hash, which is what an offline guess is made against; API keys
-are stored as a key ID beside a SHA-256 hash of their secret, and sessions are
-encrypted JWTs keyed from the `NEXTAUTH_SECRET` in its `.env` with no session
-row written, so a copy of the database mints no API access and no login by
-itself -- all three measured against the pin; the archived pages, assets and
+are stored as a key ID beside a SHA-256 hash of their secret, measured against
+0.33.2; since 0.34 each session is a row holding its token in clear, and the
+cookie needs that token signed with the `NEXTAUTH_SECRET` in its `.env`, so a
+copy of the database alone mints no login -- read from the source, not measured,
+and a copy of both does; the archived pages, assets and
 screenshots beside it are user data rather than credentials; since #826
 `pre-upgrade-backup/` beside it holds a 0600 copy of `db.db` and `queue.db`
 taken before each pinned upgrade, which carries the same hashes and is exactly

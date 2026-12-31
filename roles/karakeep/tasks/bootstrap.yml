@@ -1,39 +1,23 @@
 ---
 # The first account is the administrator, and this file makes sure it is ours.
-# Karakeep (0.33.2) grants admin to the first signup and refuses signups with
+# Karakeep (0.36.0) grants admin to the first signup and refuses signups with
 # DISABLE_SIGNUPS=true, read at process start. So the stack runs closed; only
 # when the vault admin cannot sign in AND no account exists is the app recreated
 # with signups open on 127.0.0.1 only, the admin registered, and the door closed
 # again in `always`. Over existing accounts the run refuses instead (#551).
 
-- name: Read a Karakeep sign-in token for the bootstrap probe
-  ansible.builtin.uri:
-    url: "{{ karakeep_url }}/api/auth/csrf"
-    method: GET
-    status_code: "{{ range(100, 600) | list }}"
-    return_content: true
-  register: karakeep_bootstrap_csrf
-  failed_when: false
-  changed_when: false
-  check_mode: false
-  when:
-    - karakeep_deployment_enabled | bool
-    - karakeep_runtime_env.stat.exists
-
-# Redacted: carries the password. A credentials sign-in rather than
-# apiKeys.exchange, which writes an API key row per call; JWT sessions write nothing.
+# Redacted: carries the password. A sign-in rather than apiKeys.exchange, whose API
+# key row never expires; a session is a row too, so each one is signed out below.
 - name: Probe whether the vault Karakeep administrator can sign in
   ansible.builtin.uri:
-    url: "{{ karakeep_url }}/api/auth/callback/credentials"
+    url: "{{ karakeep_url }}/api/auth/sign-in/email"
     method: POST
-    body_format: form-urlencoded
+    body_format: json
     body:
-      csrfToken: "{{ (karakeep_bootstrap_csrf.json | default({})).csrfToken | default('') }}"
       email: "{{ vault_karakeep_admin_email }}"
       password: "{{ vault_karakeep_admin_password }}"
-      json: "true"
     headers:
-      Cookie: "{{ karakeep_bootstrap_csrf.cookies_string | default('') }}"
+      Origin: "{{ karakeep_url }}"
     status_code: "{{ range(100, 600) | list }}"
     return_content: true
   register: karakeep_bootstrap_probe
@@ -44,6 +28,26 @@
   when:
     - karakeep_deployment_enabled | bool
     - karakeep_runtime_env.stat.exists
+
+# Redacted: the request carries the session cookie.
+- name: Sign the Karakeep bootstrap probe out
+  ansible.builtin.uri:
+    url: "{{ karakeep_url }}/api/auth/sign-out"
+    method: POST
+    body_format: json
+    body: {}
+    headers:
+      Origin: "{{ karakeep_url }}"
+      Cookie: "{{ karakeep_bootstrap_probe.cookies_string }}"
+    status_code: "{{ range(100, 600) | list }}"
+  failed_when: false
+  changed_when: false
+  check_mode: false
+  no_log: true
+  when:
+    - karakeep_deployment_enabled | bool
+    - karakeep_runtime_env.stat.exists
+    - (karakeep_bootstrap_probe.status | default(0) | int) == 200
 
 - name: Resolve the Karakeep bootstrap state
   ansible.builtin.set_fact:
@@ -247,15 +251,15 @@
     # the close fails with the reason.
     - name: Register the vault Karakeep administrator
       ansible.builtin.uri:
-        url: "{{ karakeep_url }}/api/trpc/users.create"
+        url: "{{ karakeep_url }}/api/auth/sign-up/email"
         method: POST
         body_format: json
         body:
-          json:
-            name: "{{ karakeep_admin_name }}"
-            email: "{{ vault_karakeep_admin_email }}"
-            password: "{{ vault_karakeep_admin_password }}"
-            confirmPassword: "{{ vault_karakeep_admin_password }}"
+          name: "{{ karakeep_admin_name }}"
+          email: "{{ vault_karakeep_admin_email }}"
+          password: "{{ vault_karakeep_admin_password }}"
+        headers:
+          Origin: "{{ karakeep_url }}"
         status_code: "{{ range(100, 600) | list }}"
         return_content: true
       register: karakeep_bootstrap_signup
@@ -310,17 +314,17 @@
     that:
       - karakeep_bootstrap_signup.status | default(0) | int == 200
       - >-
-        (karakeep_bootstrap_signup.json | default({})).result.data.json.role
+        (karakeep_bootstrap_signup.json | default({})).user.role
         | default('') == 'admin'
     fail_msg: >-
       Karakeep answered the administrator registration with
       {{ karakeep_bootstrap_signup.status | default('no status') }}
-      {{ (karakeep_bootstrap_signup.json | default({})).error.json.message | default('') }}
+      {{ (karakeep_bootstrap_signup.json | default({})).message | default('') }}
       and role
-      {{ (karakeep_bootstrap_signup.json | default({})).result.data.json.role | default('none') }}.
+      {{ (karakeep_bootstrap_signup.json | default({})).user.role | default('none') }}.
       Signups are closed again. They were opened only because the read-only
       count found no account, so a refusal here means somebody registered inside
-      that window: "Email is already taken" means an account with the
+      that window: a refusal saying the user already exists means an account with the
       administrator email the vault holds was registered first, and a 200 with
       role "user" means another account was registered first and administers
       this Karakeep. Either could only have come from this host while the
@@ -333,33 +337,17 @@
     - not ansible_check_mode
     - karakeep_needs_bootstrap | bool
 
-- name: Read a Karakeep sign-in token for the account census
-  ansible.builtin.uri:
-    url: "{{ karakeep_url }}/api/auth/csrf"
-    method: GET
-    status_code: "{{ range(100, 600) | list }}"
-    return_content: true
-  register: karakeep_census_csrf
-  changed_when: false
-  when:
-    - karakeep_deployment_enabled | bool
-    - karakeep_runtime_env.stat.exists
-    - not ansible_check_mode
-    - karakeep_needs_bootstrap | bool
-
 # Redacted: the request carries the administrator password.
 - name: Sign in as the new Karakeep administrator
   ansible.builtin.uri:
-    url: "{{ karakeep_url }}/api/auth/callback/credentials"
+    url: "{{ karakeep_url }}/api/auth/sign-in/email"
     method: POST
-    body_format: form-urlencoded
+    body_format: json
     body:
-      csrfToken: "{{ (karakeep_census_csrf.json | default({})).csrfToken | default('') }}"
       email: "{{ vault_karakeep_admin_email }}"
       password: "{{ vault_karakeep_admin_password }}"
-      json: "true"
     headers:
-      Cookie: "{{ karakeep_census_csrf.cookies_string | default('') }}"
+      Origin: "{{ karakeep_url }}"
     status_code: "{{ range(100, 600) | list }}"
     return_content: true
   register: karakeep_census_login
@@ -389,7 +377,35 @@
     - not ansible_check_mode
     - karakeep_needs_bootstrap | bool
 
-# Proves nobody else registered in the seconds the door was open.
+# Redacted: the request carries the session cookie.
+- name: Sign the Karakeep account census out
+  ansible.builtin.uri:
+    url: "{{ karakeep_url }}/api/auth/sign-out"
+    method: POST
+    body_format: json
+    body: {}
+    headers:
+      Origin: "{{ karakeep_url }}"
+      Cookie: "{{ item.cookies_string }}"
+    status_code: "{{ range(100, 600) | list }}"
+  failed_when: false
+  changed_when: false
+  check_mode: false
+  no_log: true
+  loop:
+    - "{{ karakeep_bootstrap_signup }}"
+    - "{{ karakeep_census_login }}"
+  loop_control:
+    label: Karakeep bootstrap session
+  when:
+    - karakeep_deployment_enabled | bool
+    - karakeep_runtime_env.stat.exists
+    - not ansible_check_mode
+    - karakeep_needs_bootstrap | bool
+    - item.cookies_string is defined
+
+# Proves nobody else registered in the seconds the door was open. Karakeep stores
+# every email lowercased.
 - name: Require the vault administrator to be the only Karakeep account
   ansible.builtin.assert:
     that:
@@ -397,7 +413,7 @@
       - karakeep_census.status | default(0) | int == 200
       - >-
         (karakeep_census.json | default({})).result.data.json.users | default([])
-        | map(attribute='email') | list == [vault_karakeep_admin_email]
+        | map(attribute='email') | list == [vault_karakeep_admin_email | lower]
       - >-
         (karakeep_census.json | default({})).result.data.json.users | default([])
         | map(attribute='role') | list == ['admin']
