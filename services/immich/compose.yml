@@ -75,7 +75,7 @@ services:
   redis:
     <<: *service-defaults
     container_name: immich_redis
-    image: docker.io/valkey/valkey:9@sha256:1b0f8bddc9e92cfb06880738844dcfab84133c7b6a4825f5379cfcd7b8d53c70
+    image: docker.io/valkey/valkey:9@sha256:4f4df4329a2987d49cc51196136f523cbba2f8bd331cca23a7d85ca058e2d28d
     cpus: 0.5
     labels:
       dev.dozzle.group: immich
@@ -92,7 +92,7 @@ services:
   database:
     <<: *service-defaults
     container_name: immich_postgres
-    image: ghcr.io/immich-app/postgres:17-vectorchord1.1.1-pgvector0.8.5@sha256:7f0b786ed5a7a9d26522dacbf46114a76e043a515ce5e020690fc6702e987b72
+    image: ghcr.io/immich-app/postgres:17-vectorchord1.1.1-pgvector0.8.7@sha256:02f4660afe136e47b862e91e6581f1752662b9b48fead81ad76caa0a8d170149
     cpus: 2.0
     labels:
       dev.dozzle.group: immich
@@ -102,8 +102,11 @@ services:
       POSTGRES_USER: ${IMMICH_DB_USERNAME:?}
       POSTGRES_PASSWORD: ${IMMICH_DB_PASSWORD:?}
       POSTGRES_INITDB_ARGS: --data-checksums
+      # The image initializes directly here on an empty mount, keeping PG_VERSION
+      # at the host directory root where the restore classifier expects it.
+      PGDATA: /var/lib/postgresql/17/docker
     volumes:
-      - ${NAS_DOCKER_ROOT:?}/immich/postgres:/var/lib/postgresql/data
+      - ${NAS_DOCKER_ROOT:?}/immich/postgres:/var/lib/postgresql/17/docker
       - ${NAS_MEDIA_ROOT:?}/Immich-backups/database:/immich-backups:ro
     shm_size: 128mb
     healthcheck:

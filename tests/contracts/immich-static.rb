@@ -64,10 +64,11 @@ refuse("storage contract differs") unless server.fetch("volumes") == [
 refuse("model cache storage differs") unless
   containers.fetch("immich-machine-learning").fetch("volumes") ==
   ["${NAS_DOCKER_ROOT:?}/immich/data/model-cache:/cache"]
+database_pgdata = "/var/lib/postgresql/17/docker"
 refuse("database storage differs") unless
   containers.fetch("database").fetch("volumes") ==
   [
-    "${NAS_DOCKER_ROOT:?}/immich/postgres:/var/lib/postgresql/data",
+    "${NAS_DOCKER_ROOT:?}/immich/postgres:#{database_pgdata}",
     "${NAS_MEDIA_ROOT:?}/Immich-backups/database:/immich-backups:ro"
   ]
 
@@ -83,6 +84,8 @@ refuse("cache health check is absent") unless
   containers.fetch("redis").fetch("healthcheck").key?("test")
 
 database = containers.fetch("database")
+refuse("database PGDATA must match the stock PostgreSQL mount") unless
+  database.fetch("environment")["PGDATA"] == database_pgdata
 refuse("database shared memory differs") unless database.fetch("shm_size") == "128mb"
 refuse("database checksums are not requested") unless
   database.fetch("environment").fetch("POSTGRES_INITDB_ARGS") == "--data-checksums"
