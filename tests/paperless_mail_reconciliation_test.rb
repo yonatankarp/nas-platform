@@ -281,6 +281,35 @@ end
 
 failures = []
 
+auth_defaults = YAML.safe_load_file(File.join(File.dirname(File.dirname(ROLE)), "defaults", "main.yml"))
+                    .slice("paperless_upgrade_auth_retries", "paperless_upgrade_auth_delay")
+[
+  ["transient upgrade error", true, 500, true, 2],
+  ["normal verification error", false, 500, false, 1],
+  ["rejected upgrade credentials", true, 401, false, 1],
+  ["upgrade rate limit", true, 429, false, 1]
+].each do |name, upgrade, initial_status, expected_success, expected_requests|
+  auth_tasks = YAML.safe_load_file(File.join(File.dirname(ROLE), "authentication.yml"))
+  auth_tasks.first["delay"] = 0 if auth_tasks.first.key?("delay")
+  requests = []
+  client = lambda do |port|
+    variables = {
+      "paperless_api" => "http://127.0.0.1:#{port}",
+      "vault_paperless_admin_username" => "admin",
+      "vault_paperless_admin_password" => "fixture-admin-secret",
+      "pre_upgrade_backup_upgrade_pending" => upgrade
+    }
+    stdout, stderr, status = run_playbook(auth_tasks, auth_defaults.merge(variables), prefix: "paperless-upgrade-auth-")
+    failures << "#{name}: unexpected authentication verdict\n#{stdout}\n#{stderr}" if status.success? != expected_success
+  end
+  with_http_fixture(client) do |method, target, _headers, _body|
+    requests << [method, target]
+    requests.length == 1 ? response(initial_status, "{}") : response(200, '{"token":"fixture-token"}')
+  end
+  failures << "#{name}: unexpected authentication requests #{requests.inspect}" unless
+    requests == [["POST", "/api/token/"]] * expected_requests
+end
+
 mail_tasks = selected_mail_tasks
 missing_mail_item_output_guards(mail_tasks).each do |name|
   failures << "Paperless per-item validation can disclose its loop record: #{name}"

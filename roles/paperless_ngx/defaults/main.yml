@@ -4,6 +4,11 @@ paperless_task_workers: 2
 paperless_threads_per_worker: 1
 paperless_api: "http://127.0.0.1:{{ paperless_port }}"
 
+# Allow more than Paperless's one-minute login throttle window during an image
+# upgrade, so an unreadable old cache entry can expire without flushing Redis.
+paperless_upgrade_auth_retries: 15
+paperless_upgrade_auth_delay: 5
+
 # Paperless comes up in two stages. PostgreSQL and Redis alone take longer than
 # the platform default; the full stack then runs database migrations and loads
 # its OCR models before the web container reports healthy.

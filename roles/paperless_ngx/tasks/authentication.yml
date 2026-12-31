@@ -19,6 +19,14 @@
   failed_when: false
   changed_when: false
   check_mode: false
+  # When cache serialization changes, a stale login throttle entry can return
+  # 500 until its one-minute window expires. Keep the broker and queued jobs.
+  until: >-
+    ansible_check_mode
+    or not (pre_upgrade_backup_upgrade_pending | default(false) | bool)
+    or (paperless_authentication.status | default(0) | int) != 500
+  retries: "{{ paperless_upgrade_auth_retries }}"
+  delay: "{{ paperless_upgrade_auth_delay }}"
   no_log: true
 
 - name: Resolve sanitized Paperless administrator authentication status
