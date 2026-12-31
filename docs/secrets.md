@@ -1165,11 +1165,12 @@ repository vault remains encrypted:
   is made against. It does not hold usable API keys: a key has the form
   `ak2_<keyId>_<secret>`, and the `apiKey` table keeps only the key ID and a
   base64 SHA-256 hash of the 128-bit secret. A raw byte search of `db.db` and its
-  `-wal` for a live key's secret found nothing. It holds no sessions either: the
-  `session` table stayed empty after a sign-in, because the session cookie is an
-  encrypted JWT keyed from the `NEXTAUTH_SECRET` in the service's `.env`. So a
-  copy of the database mints no API access and no login by itself; all three
-  were measured against the pinned image and a live database. The archived
+  `-wal` for a live key's secret found nothing, measured against 0.33.2. It does
+  hold sessions: since 0.34 (better-auth) every sign-in writes a `session` row
+  with its token in clear, valid for 30 days. The cookie carries that token signed
+  with the `NEXTAUTH_SECRET` in the service's `.env`, so a copy of the database
+  alone mints no login, but a copy of both does; that is read from the source,
+  not measured. The role signs its own sessions out after each probe. The archived
   pages, assets and screenshots beside it, and the Meilisearch index in its own
   root, are user data rather than credentials; a page archived from behind a
   login can still show whatever that page showed. Before each pinned upgrade
